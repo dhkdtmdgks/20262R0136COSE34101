@@ -244,7 +244,7 @@ fork(void)
   }
   np->sz = curproc->sz;
   np->parent = curproc;
-  np->priority = (curproc->priority >= 15) ? (curproc->priority / 2) : (curproc->priority + 1);
+  np->priority = (np->parent->priority >= 15) ? (np->parent->priority / 2) : (np->parent->priority + 1);
     
   *np->tf = *curproc->tf;
 
