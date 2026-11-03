@@ -49,6 +49,7 @@ static void enqueue(struct proc* p) {
     }
     p->next_ready = cur->next_ready;
     cur->next_ready = p;
+    p->in_ready_queue = 1;
 }
 static struct proc* dequeue(void) {
     if (!ready_head) return 0;
@@ -59,6 +60,7 @@ static struct proc* dequeue(void) {
     struct proc* cur = ready_head;
     ready_head = ready_head->next_ready;
     cur->next_ready = 0;
+    cur->in_ready_queue = 0;
     return cur;
 }
 static void remove_ready(struct proc* p) {
@@ -81,6 +83,7 @@ static void remove_ready(struct proc* p) {
     if (cur->next_ready == p) {
         cur->next_ready = p->next_ready;
         p->next_ready = 0;
+        p->in_ready_queue = 0;
     }
 }
 void
@@ -287,7 +290,8 @@ fork(void)
 
   np->state = RUNNABLE;
   enqueue(np);
-  preempt = (np->priority < curproc->priority);
+  preempt = (np->priority < curproc->priority) || (np->priority == curproc->priority &&
+      np->pid > curproc->pid);
   release(&ptable.lock);
   if (preempt)
       yield();
