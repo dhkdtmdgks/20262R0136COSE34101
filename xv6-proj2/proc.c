@@ -52,6 +52,10 @@ static void enqueue(struct proc* p) {
 }
 static struct proc* dequeue(void) {
     if (!ready_head) return 0;
+    if (!holding(&ptable.lock)) {
+        cprintf("dequeue without lock\n");
+        return 0;
+    }
     struct proc* cur = ready_head;
     ready_head = ready_head->next_ready;
     cur->next_ready = 0;
@@ -60,6 +64,10 @@ static struct proc* dequeue(void) {
 static void remove_ready(struct proc* p) {
     struct proc* cur;
     if (!ready_head) return;
+    if (!holding(&ptable.lock)) {
+        cprintf("remove without lock\n");
+        return;
+    }
     if (ready_head == p) {
         ready_head = p->next_ready;
         p->next_ready = 0;
