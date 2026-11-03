@@ -38,6 +38,7 @@ static void enqueue(struct proc* p) {
         p->pid > ready_head->pid)) {
         p->next_ready = ready_head;
         ready_head = p;
+        p->in_ready_queue = 1;
         return;
     }
     cur = ready_head;
@@ -73,6 +74,7 @@ static void remove_ready(struct proc* p) {
     if (ready_head == p) {
         ready_head = p->next_ready;
         p->next_ready = 0;
+        p->in_ready_queue = 0;
         return;
     }
     cur = ready_head;
@@ -622,7 +624,7 @@ setnice(int pid, int nice)
   struct proc *p;
   acquire(&ptable.lock);
   for( p = ptable.proc; p < &ptable.proc[NPROC]; p++){
-    if(p->pid==pid){
+    if(p->state != UNUSED && p->pid==pid){
         if (p->state == RUNNABLE)
             remove_ready(p);
       p->priority = nice;
