@@ -21,6 +21,18 @@ extern void trapret(void);
 static void wakeup1(void *chan);
 static void enqueue(struct proc* p) {
     struct proc* cur;
+    if (!holding(&ptable.lock)) {
+        cprintf("enqueue without lock\n");
+        return;
+    }
+    if (p->in_ready_queue) {
+        cprintf("duplicated\n");
+        return;
+    }
+    if (p->state != RUNNABLE) {
+        cprintf("process is not RUNNABLE\n");
+        return;
+    }
     p->next_ready = 0;
     if (ready_head == 0 || p->priority < ready_head->priority || (p->priority == ready_head->priority &&
         p->pid > ready_head->pid)) {
@@ -131,6 +143,9 @@ allocproc(void)
 found:
   p->state = EMBRYO;
   p->pid = nextpid++;
+
+  p->next_ready = 0;
+  p->in_ready_queue = 0;
 
   release(&ptable.lock);
 
