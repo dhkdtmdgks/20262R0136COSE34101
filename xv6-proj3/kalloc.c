@@ -37,7 +37,7 @@ void
 kinit1(void *vstart, void *vend)
 {
   initlock(&kmem.lock, "kmem");
-  kmem.use_lock = 0
+  kmem.use_lock = 0;
   memset(&pmem.refcount, 0, sizeof(uint) * (PHYSTOP >> PGSHIFT));
   pmem.num_free_pages = 0;
   freerange(vstart, vend);
