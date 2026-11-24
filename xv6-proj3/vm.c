@@ -392,11 +392,41 @@ void
 page_fault(void)
 {
   uint va = rcr2();
+  struct proc* p = myproc();
+  pte_t* pte;
+  uint pa, flags, count;
+  char* mem;
   if(va < 0) {
     panic("Invalid access");
     return;
   }
+  pte = walkpgdir(p->pgdir, (void*)va, 0);
+  if (!pte) {
+      p->killed = 1;
+      return;
+  }
+  pa = PTE_ADDR(*pte);
+  flags = PTE_FLAGS(*pte);
+  count = get_refcount(pa);
   
+  if (count > 1) {
+      mem = kalloc();
+
+      if (mem == 0) {
+          p->killed = 1;
+          return;
+      }
+      memmove(mem, (char*)P2V(pa), PGSIZE);
+      *pte = V2P(mem) | flags | PTE_W;
+      kfree((char*)P2V(pa));
+  }
+  else if (count == 1) {
+      *pte |= PTE_W;
+  }
+  else {
+      panic("invalid access");
+  }
+  lcr3(V2P(p->pgdir));
   return;
 }
 
