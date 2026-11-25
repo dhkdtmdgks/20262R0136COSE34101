@@ -153,7 +153,7 @@ dec_refcount(uint pa)
 {
   if(kmem.use_lock)
     acquire(&kmem.lock);
-   pmem.refcount[pa >> PGSHIFT]--;
+    pmem.refcount[pa >> PGSHIFT]--;
   if(kmem.use_lock)
     acquire(&kmem.lock);
 }
