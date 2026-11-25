@@ -329,7 +329,8 @@ copyuvm(pde_t *pgdir, uint sz)
       panic("copyuvm: page not present");
 
     pa = PTE_ADDR(*pte);
-    *pte &= ~PTE_W;
+    if(*pte & PTE_W) 
+      *pte &= ~PTE_W;
     flags = PTE_FLAGS(*pte);
 
    
