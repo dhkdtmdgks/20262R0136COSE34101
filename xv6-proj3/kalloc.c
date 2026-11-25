@@ -123,7 +123,13 @@ kalloc(void)
 int
 freemem(void)
 {
-  return pmem.num_free_pages;
+  int count;
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
+  count = pmem.num_free_pages;
+  if(kmem.use_lock)
+    release(&kmem.lock);
+  return count;
 }
 
 uint
@@ -145,7 +151,7 @@ inc_refcount(uint pa)
     acquire(&kmem.lock);
   pmem.refcount[pa >> PGSHIFT]++;
   if(kmem.use_lock)
-    acquire(&kmem.lock);
+    release(&kmem.lock);
 }
 
 void  
@@ -155,5 +161,5 @@ dec_refcount(uint pa)
     acquire(&kmem.lock);
     pmem.refcount[pa >> PGSHIFT]--;
   if(kmem.use_lock)
-    acquire(&kmem.lock);
+    release(&kmem.lock);
 }
