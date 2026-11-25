@@ -68,14 +68,16 @@ kfree(char *v)
 {
   struct run *r;
   uint pa = V2P(v);
+  uint idx = pa >> PGSHIFT;
 
   if((uint)v % PGSIZE || v < end || V2P(v) >= PHYSTOP)
     panic("kfree");
   if (kmem.use_lock) acquire(&kmem.lock);
 
-  if (get_refcount(pa) > 0) dec_refcount(pa);
+  if (pmem.refcount[idx] > 0) 
+    pmem.refcount[idx]--;
 
-  if (get_refcount(pa) > 0) {
+  if (pmem.refcount[idx] > 0) {
       if (kmem.use_lock)
           release(&kmem.lock);
       return;
@@ -108,7 +110,7 @@ kalloc(void)
   if (r) {
       kmem.freelist = r->next;
       pmem.num_free_pages--;
-      inc_refcount(V2P(r));
+      pmem.refcount[V2P(r) >> PGSHIFT]++;
   }
   
 
@@ -127,17 +129,29 @@ freemem(void)
 uint
 get_refcount(uint pa)
 {
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
   return pmem.refcount[pa >> PGSHIFT];
+  if(kmem.use_lock)
+    release(&kmem.lock);
 }
 
 void
 inc_refcount(uint pa)
 {
-   pmem.refcount[pa >> PGSHIFT]++;
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
+  pmem.refcount[pa >> PGSHIFT]++;
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
 }
 
 void  
 dec_refcount(uint pa)
 {
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
    pmem.refcount[pa >> PGSHIFT]--;
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
 }
