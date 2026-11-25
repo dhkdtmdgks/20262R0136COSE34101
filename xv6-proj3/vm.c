@@ -401,12 +401,13 @@ page_fault(void)
   pte_t* pte;
   uint pa, flags, count;
   char* mem;
-  if(va < 0) {
+  if(va >= p->sz || va >= KERNBASE ) {
+    p->killed = 1;
     panic("Invalid access");
     return;
   }
   pte = walkpgdir(p->pgdir, (void*)va, 0);
-  if (!pte) {
+  if (!pte || !(*pte & PTE_P) || !(*pte & PTE_U) || !(*pte & PTE_W)) {
       p->killed = 1;
       return;
   }
@@ -416,8 +417,7 @@ page_fault(void)
   
   if (count > 1) {
       mem = kalloc();
-
-      if (mem == 0) {
+      if (!mem) {
           p->killed = 1;
           return;
       }
