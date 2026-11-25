@@ -129,11 +129,13 @@ freemem(void)
 uint
 get_refcount(uint pa)
 {
+  uint count;
   if(kmem.use_lock)
     acquire(&kmem.lock);
-  return pmem.refcount[pa >> PGSHIFT];
+  count = pmem.refcount[pa >> PGSHIFT];
   if(kmem.use_lock)
     release(&kmem.lock);
+  return count;
 }
 
 void
