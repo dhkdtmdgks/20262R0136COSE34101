@@ -48,6 +48,12 @@ trap(struct trapframe *tf)
 
   switch(tf->trapno){
   case T_PGFLT:
+    if((tf->err & 0x3) != 0x3){
+      if(!myproc() || (tf->cs & 3) == 0)
+        panic("invalid page fault!");
+      myproc()->killed = 1;
+      break;
+    }
     page_fault();
     break;
   case T_IRQ0 + IRQ_TIMER:
