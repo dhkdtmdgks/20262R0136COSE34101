@@ -403,11 +403,10 @@ page_fault(void)
   char* mem;
   if(va >= p->sz || va >= KERNBASE ) {
     p->killed = 1;
-    panic("Invalid access");
     return;
   }
   pte = walkpgdir(p->pgdir, (void*)va, 0);
-  if (!pte || !(*pte & PTE_P) || !(*pte & PTE_U) || !(*pte & PTE_W)) {
+  if (!pte || !(*pte & PTE_P) || !(*pte & PTE_U) || (*pte & PTE_W)) {
       p->killed = 1;
       return;
   }
