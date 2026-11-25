@@ -318,7 +318,7 @@ copyuvm(pde_t *pgdir, uint sz)
   pde_t *d;
   pte_t *pte;
   uint pa, i, flags;
-
+  int modified  = 0;
   if((d = setupkvm()) == 0)
     return 0;
 
@@ -329,8 +329,10 @@ copyuvm(pde_t *pgdir, uint sz)
       panic("copyuvm: page not present");
 
     pa = PTE_ADDR(*pte);
-    if(*pte & PTE_W) 
+    if(*pte & PTE_W){
       *pte &= ~PTE_W;
+      modified = 1;
+    }
     flags = PTE_FLAGS(*pte);
 
    
@@ -339,12 +341,14 @@ copyuvm(pde_t *pgdir, uint sz)
     }
     inc_refcount(pa);
   }
-  lcr3(V2P(pgdir));
+  if(modified)
+    lcr3(V2P(pgdir));
   return d;
 
 bad:
   freevm(d);
-  lcr3(V2P(pgdir));
+  if(modified)
+    lcr3(V2P(pgdir));
   return 0;
 }
 
