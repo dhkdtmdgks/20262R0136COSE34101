@@ -402,6 +402,22 @@ bmap(struct inode *ip, uint bn)
     second = bn % NINDIRECT;
     if((addr = ip->addrs[NDIRECT+1]) == 0)
       ip->addrs[NINDIRECT+1] = addr = balloc(ip->dev);
+    bp = bread(ip->dev, addr);
+    a = (uint*)bp->data;
+
+    if((addr = a[first]) == 0){
+      a[first] = addr = balloc(ip->dev);
+      log_write(bp);
+    }
+    brelse(bp);
+    bp = bread(ip->dev, addr);
+    a = (*uint)bp->data;
+    if((addr = a[second]) == 0){
+      a[second] = addr = balloc(ip->dev);
+      log_write(bp);  
+    }
+    brelse(bp);
+    return addr;
   }
 
   panic("bmap: out of range");
