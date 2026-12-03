@@ -373,6 +373,7 @@ static uint
 bmap(struct inode *ip, uint bn)
 {
   uint addr, *a;
+  uint first, second;
   struct buf *bp;
 
   if(bn < NDIRECT){
@@ -394,6 +395,13 @@ bmap(struct inode *ip, uint bn)
     }
     brelse(bp);
     return addr;
+  }
+  bn -= NINDIRECT;
+  if(bn < NDOUBLEINDIRECT){
+    first = bn / NINDIRECT;
+    second = bn % NINDIRECT;
+    if((addr = ip->addrs[NDIRECT+1]) == 0)
+      ip->addrs[NINDIRECT+1] = addr = balloc(ip->dev);
   }
 
   panic("bmap: out of range");
