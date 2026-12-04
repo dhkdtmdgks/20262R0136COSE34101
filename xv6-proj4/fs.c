@@ -401,16 +401,16 @@ bmap(struct inode *ip, uint bn)
     first = bn / NINDIRECT;
     second = bn % NINDIRECT;
     if((addr = ip->addrs[NDIRECT+1]) == 0)
-      ip->addrs[NINDIRECT+1] = addr = balloc(ip->dev);
+      ip->addrs[NDIRECT+1] = addr = balloc(ip->dev);
     bp = bread(ip->dev, addr);
-
+    a = (uint*)bp->data;
     if((addr = a[first]) == 0){
       a[first] = addr = balloc(ip->dev);
       log_write(bp);
     }
     brelse(bp);
     bp = bread(ip->dev, addr);
-    a = (*uint)bp->data;
+    a = (uint*)bp->data;
     if((addr = a[second]) == 0){
       a[second] = addr = balloc(ip->dev);
       log_write(bp);  
@@ -457,15 +457,16 @@ itrunc(struct inode *ip)
     a = (uint*)bp->data;
 
     for(i = 0; i < NINDIRECT; ++i){
-      if(a[i]){
-        bp2 = bread(ip->dev, a[i]);
-        a2 = (uint*)bp2->data;
-        for(j = 0; j < NINDIRECT; j++){
-          if(a2[j])
-            bfree(ip->dev, a2[j]);
-      }
-        brelse(bp2);
-        bfree(ip->dev, a[i]);
+        if (a[i]) {
+            bp2 = bread(ip->dev, a[i]);
+            a2 = (uint*)bp2->data;
+            for (j = 0; j < NINDIRECT; j++) {
+                if (a2[j])
+                    bfree(ip->dev, a2[j]);
+            }
+            brelse(bp2);
+            bfree(ip->dev, a[i]);
+        }
     }
     brelse(bp);
     bfree(ip->dev, ip->addrs[NDIRECT + 1]);
